@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام الكاشير</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<section id="startupLoginScreen" class="startup-login-screen" role="dialog" aria-modal="true" aria-labelledby="startupLoginTitle">
+  <form id="startupLoginForm" class="startup-login-card" autocomplete="off">
+    <div class="startup-login-mark" aria-hidden="true">🔐</div>
+    <p class="startup-login-eyebrow">تسجيل دخول الكاشير</p>
+    <h1 id="startupLoginTitle">مطاعم الواحي</h1>
+    <label for="startupPinInput">أدخل الرقم السري لفتح النظام</label>
+    <input id="startupPinInput" type="password" inputmode="numeric" maxlength="10" pattern="[0-9٠-٩۰-۹]{1,10}" placeholder="•" aria-describedby="startupLoginError" autocomplete="off" autofocus>
+    <p id="startupLoginError" class="startup-login-error" role="alert" hidden>الرقم السري غير صحيح، حاول مرة أخرى.</p>
+    <button id="startupLoginButton" class="primary startup-login-button" type="submit">دخول النظام</button>
+    <p class="startup-login-hint">اضغط Enter بعد إدخال الرقم السري</p>
+  </form>
+</section>
+<div id="newShiftSplash" class="new-shift-splash" role="status" aria-live="polite" hidden>
+  <div class="new-shift-splash-card">
+    <div class="new-shift-splash-icon" aria-hidden="true">✓</div>
+    <h2>تم فتح وردية جديدة</h2>
+    <p>تيك أواي يبدأ من #00001 • دليفري يبدأ من #00001</p>
+  </div>
+</div>
+<div class="pos-shell">
+  <!-- Main Workspace Grid: Right Receipt+Keypad | Center Vertical Categories | Left Action Grid+Products -->
+  <main class="layout pos-main">
+    <!-- RIGHT (in RTL = start): RECEIPT & NUMERIC KEYPAD PANEL -->
+    <aside class="order-panel pos-right-panel">
+      <!-- Top Big Circular Action Buttons (HOLD/حفظ, −, +, ×) -->
+      <div class="pos-circle-bar" role="toolbar" aria-label="إجراءات سريعة على الصنف المحدد">
+        <button id="posCircleSave" class="pos-circle pos-circle-save" type="button" title="حفظ وطباعة الطلب (Ctrl+Enter)">حفظ</button>
+        <button id="posCircleMinus" class="pos-circle pos-circle-op" type="button" title="تقليل كمية الصنف المحدد">−</button>
+        <button id="posCirclePlus" class="pos-circle pos-circle-op" type="button" title="زيادة كمية الصنف المحدد">+</button>
+        <button id="posCircleDelete" class="pos-circle pos-circle-op" type="button" title="حذف الصنف المحدد">×</button>
+      </div>
+
+      <!-- White Receipt Box -->
+      <div class="pos-receipt-box">
+        <div class="pos-receipt-top panel-title">
+          <div class="pos-receipt-no">
+            <span class="pos-no-label">NO</span>
+            <span id="nextOrderBadge" class="order-number">#00001</span>
+          </div>
+          <div class="panel-title-badges">
+            <span id="itemsCountTop" class="pos-qty-pill" title="إجمالي عدد القطع">0</span>
+            <button id="clearCartBtn" class="clear-cart-btn" type="button" title="مسح السلة بالكامل" aria-label="مسح السلة">مسح</button>
+          </div>
+        </div>
+
+        <div class="pos-cart-columns" aria-hidden="true">
+          <span>الكمية</span>
+          <span>اسم الصنف</span>
+          <span>السعر</span>
+        </div>
+
+        <!-- Main-screen order editing banner -->
+        <div id="orderEditBanner" class="order-edit-banner hidden" role="status">
+          <div class="order-edit-banner-text">
+            <b>✏️ تعديل الأوردر <span id="orderEditNumber"></span></b>
+            <small>أضف أو احذف الأصناف ثم اضغط «حفظ التعديل» لإرسال تابع للمطبخ.</small>
+          </div>
+          <button id="saveOrderEditBtn" class="primary order-edit-save" type="button">حفظ التعديل</button>
+          <button id="cancelOrderEditBtn" class="secondary order-edit-cancel" type="button">إلغاء</button>
+        </div>
+
+        <!-- Delivery fields appear inside the panel without floating above modals (z-index: 0) -->
+        <div id="deliveryFields" class="delivery-card hidden" hidden aria-label="بيانات طلب الدليفري">
+          <div class="delivery-card-head">
+            <span>🛵 بيانات الدليفري والتوصيل</span>
+            <small class="delivery-step-hint">1) اكتب الهاتف لاختيار عميل محفوظ</small>
+          </div>
+          <div class="delivery-inputs-grid">
+            <div class="ac-field-wrap" id="custNameWrap">
+              <input id="customerName" type="text" tabindex="0" placeholder="اسم العميل" autocomplete="off" aria-label="اسم العميل">
+              <div id="customerName_dd" class="ac-dropdown"></div>
+            </div>
+            <div class="ac-field-wrap" id="phoneWrap">
+              <input id="phone" type="tel" tabindex="0" placeholder="رقم الموبايل — ابدأ بالكتابة" inputmode="tel" autocomplete="tel" aria-label="رقم هاتف العميل، اكتب جزءًا لعرض الاقتراحات">
+              <div id="phone_dd" class="ac-dropdown"></div>
+            </div>
+            <input id="address" type="text" tabindex="0" placeholder="العنوان بالتفصيل..." aria-label="عنوان العميل">
+            <input id="orderNotes" type="text" tabindex="0" class="order-notes-field" placeholder="ملاحظات الطلب..." aria-label="ملاحظات الطلب">
+            <div id="arrivalTimeField" class="arrival-time-field hidden">
+              <span>تايم</span>
+              <div class="time12-picker" data-time-picker data-time-target="arrivalTime">
+                <select id="arrivalTime" data-time-select aria-label="وقت الوصول المطلوب، الساعة والدقيقة والفترة">
+                  <option value="">اختار الوقت</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="cart" class="cart">
+          <div class="empty cart-empty-state"><span aria-hidden="true">🛒</span><b>حدد صنفًا من القائمة لبدء الطلب</b></div>
+        </div>
+
+        <div class="order-summary pos-receipt-totals">
+          <div class="totals order-metrics">
+            <div><span>القطع</span><b id="itemsCount">0</b></div>
+            <div><span>الأصناف</span><b id="subtotal">0 ج.م</b></div>
+            <div id="deliveryRow" class="hidden" hidden><span>التوصيل</span><input id="deliveryFeeInput" class="delivery-fee-input" type="text" inputmode="decimal" dir="ltr" value="10" aria-label="مصاريف التوصيل"></div>
+            <div class="grand"><span>الإجمالي</span><b id="total">0 ج.م</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Classic Dark Numeric Keypad + Quick Quantity Buttons -->
+      <div class="pos-keypad-area">
+        <div class="pos-numpad" id="posKeypad" role="group" aria-label="لوحة الأرقام للكمية">
+          <button type="button" class="pos-key" data-key="1">1</button>
+          <button type="button" class="pos-key" data-key="2">2</button>
+          <button type="button" class="pos-key" data-key="3">3</button>
+          <button type="button" class="pos-key" data-key="4">4</button>
+          <button type="button" class="pos-key" data-key="5">5</button>
+          <button type="button" class="pos-key" data-key="6">6</button>
+          <button type="button" class="pos-key" data-key="7">7</button>
+          <button type="button" class="pos-key" data-key="8">8</button>
+          <button type="button" class="pos-key" data-key="9">9</button>
+          <button type="button" class="pos-key" data-key="back">⌫</button>
+          <button type="button" class="pos-key" data-key="0">0</button>
+          <button type="button" class="pos-key pos-key-clear" data-key="C">C</button>
+        </div>
+        <div class="pos-quick-qty" role="group" aria-label="كميات سريعة">
+          <button type="button" class="pos-qbtn" data-quick-qty="2">×2</button>
+          <button type="button" class="pos-qbtn" data-quick-qty="3">×3</button>
+          <button type="button" class="pos-qbtn" data-quick-qty="4">×4</button>
+          <button type="button" class="pos-qbtn" data-quick-qty="5">×5</button>
+          <button type="button" class="pos-qbtn pos-qbtn-note" id="posNoteQuickBtn">ملاحظة</button>
+        </div>
+      </div>
+
+      <!-- Hidden/synced payment selector + primary save & print button -->
+      <div class="pos-panel-footer">
+        <button id="savePrint" class="primary pos-save-main" type="button">حفظ وطباعة الفاتورة</button>
+        <div class="payment-row pos-payment-inline">
+          <label for="paymentMethod">الدفع</label>
+          <select id="paymentMethod">
+            <option>نقدي</option>
+            <option>فودافون كاش</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: VERTICAL CATEGORIES COLUMN WITH ▲ ▼ ARROWS -->
+    <div class="pos-categories-col">
+      <button id="catScrollUp" class="pos-cat-arrow" type="button" title="أعلى" aria-label="تمرير الأقسام لأعلى">▲</button>
+      <nav id="categories" class="categories pos-categories-list" aria-label="أقسام المنيو"></nav>
+      <button id="catScrollDown" class="pos-cat-arrow" type="button" title="أسفل" aria-label="تمرير الأقسام لأسفل">▼</button>
+    </div>
+
+    <!-- LEFT (in RTL = end): TOP POS ACTION BAR + COLOR-CODED PRODUCT GRID -->
+    <section class="catalog pos-left-panel">
+      <!-- Top Row 1: Mode Switch + System Tool Buttons -->
+      <header class="topbar pos-command-bar">
+        <div class="pos-cmd-modes mode-switch">
+          <button class="mode active" data-mode="takeaway" type="button">تيك أواي</button>
+          <button class="mode" data-mode="delivery" type="button">دليفري</button>
+        </div>
+        <div class="top-actions pos-cmd-tools">
+          <button class="ghost cashier-audit-btn" id="cashierShiftBtn" type="button">كشف الكاشير</button>
+          <button class="ghost expenses-btn" id="expensesBtn" type="button">المصاريف</button>
+          <button class="ghost" id="productsBtn" type="button">الأصناف</button>
+          <button class="ghost" id="settingsBtn" type="button">الإعدادات</button>
+          <button class="ghost shift-btn pos-cmd-red" id="shiftOrdersBtn" type="button">إدارة الوردية</button>
+        </div>
+      </header>
+
+      <!-- Top Row 2: Giant Green Payment Button (كاش) + Delivery Orders + Search -->
+      <div class="pos-action-row2">
+        <button id="posCashToggle" class="pos-cash-btn" type="button" title="اضغط للتبديل بين نقدي وفودافون كاش">💵 كاش</button>
+        <button class="ghost delivery-orders-btn pos-cmd-blue" id="deliveryOrdersBtn" type="button">أوردرات الدليفري</button>
+        <div class="catalog-tools pos-search-inline">
+          <input id="search" placeholder="بحث عن صنف... (F2)" autocomplete="off">
+          <button id="clearSearch" class="secondary" type="button">مسح</button>
+        </div>
+      </div>
+
+      <div id="catalogReorderHint" class="catalog-reorder-hint">اسحب من علامة ⠿ لترتيب الأصناف</div>
+      <div id="products" class="products pos-products-grid"></div>
+    </section>
+  </main>
+
+  <!-- Classic Bottom POS Status Bar -->
+  <footer class="pos-status-bar">
+    <div class="pos-status-right">
+      <span id="saveHealthBadge" class="save-health-badge is-saved" title="حالة حفظ بيانات الوردية على الجهاز">● محفوظ</span>
+      <span id="activeShiftBadge" class="active-shift-badge">الوردية: 0 طلب</span>
+      <p id="status" class="status">جاهز لاستقبال الطلبات</p>
+    </div>
+    <div class="pos-status-left">
+      <span id="clock"></span>
+      <span class="pos-status-sep">|</span>
+      <span class="pos-brand-mini"><img class="brand-logo" src="logo.jpg" alt="شعار المطعم"> مطاعم الواحي</span>
+    </div>
+  </footer>
+</div>
+<div id="modal" class="modal hidden" style="display:none">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modalTitle">الإعدادات</h2>
+      <button id="closeModal" class="icon-btn" type="button" title="إغلاق">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- VARIANT SELECTOR POPUP MODAL -->
+<div id="variantModal" class="modal hidden" style="display:none" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-card variant-modal-card">
+    <div class="modal-head variant-modal-head">
+      <div>
+        <h2 id="variantModalTitle" class="variant-modal-title">اسم الوجبة</h2>
+        <span id="variantModalSub" class="variant-modal-sub">اختر النوع أو الحجم المطلوب</span>
+      </div>
+      <button id="closeVariantModal" class="icon-btn variant-modal-close" type="button" title="إغلاق (Esc)">✕</button>
+    </div>
+    <div id="variantModalBody" class="variant-modal-body"></div>
+  </div>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

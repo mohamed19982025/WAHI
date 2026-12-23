@@ -1,0 +1,60 @@
+{
+  "name": "alwahi-pos",
+  "version": "1.0.2",
+  "description": "Offline Arabic POS for مطاعم الواحي",
+  "main": "main.js",
+  "author": "Alwahi POS",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.alwahi.pos",
+    "productName": "كاشير مطاعم الواحي",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "menu-catalog.js",
+      "security-settings.js",
+      "logo.jpg",
+      "preload.js",
+      "index.html",
+      "styles.css",
+      "renderer.js",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Alwahi-POS-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "files": [
+    "main.js",
+    "menu-catalog.js",
+    "security-settings.js",
+    "logo.jpg",
+    "preload.js",
+    "index.html",
+    "styles.css",
+    "renderer.js",
+    "assets/**/*",
+    "package.json"
+  ]
+}
